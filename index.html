@@ -1482,6 +1482,7 @@ document.addEventListener("submit",e=>{const b=e.target&&e.target.querySelector&
           <button type="button" class="gm-b" data-m="eq" aria-pressed="false">Stocks Today</button>
           <button type="button" class="gm-b" data-m="yld" aria-pressed="false">10Y Yields</button>
           <button type="button" class="gm-b" data-m="pol" aria-pressed="false">Rate Moves</button>
+          <button type="button" class="gm-b" data-m="cb" aria-pressed="false">Central Banks</button>
           <button type="button" class="gm-b" data-m="fx" aria-pressed="false">Currencies</button>
         </div>
         <div class="gm-leg" id="gm-leg" aria-live="polite"></div>
@@ -4261,6 +4262,165 @@ const upd=()=>{const on=s.value==="Other";w.hidden=!on;i.required=on;if(on)i.foc
 })();
 </script>
 <script>
+/* ===== MG Central Banks lens (pilot) · data as of 29 Nov 2026 ===== */
+(function(){
+const S={
+ F:["FXFibo: central bank decisions, Nov 2026","https://www.fxfibo.com/fundamental/central-banks/central-banks-latest-rate-decisions-november-2026"],
+ K:["KPMG: Central bank scanner, Nov 2026","https://kpmg.com/us/en/articles/2026/november-2026-central-bank-scanner.html"],
+ I:["InterestRateDecision: calendar & market odds (25 Nov 2026)","https://interestratedecision.com/calendar/"],
+ Y:["TheStreet via Yahoo Finance: Fed hikes could stretch into 2027 (16 Nov 2026)","https://finance.yahoo.com/economy/policy/articles/fed-rate-hikes-could-stretch-031225641.html"],
+ FB:["Forbes: What to expect from the Fed's December meeting (9 Nov 2026)","https://www.forbes.com/sites/simonmoore/2026/11/09/what-to-expect-from-the-feds-december-meeting/"],
+ Q:["QNC News: Gulf central banks hold after Fed pause (31 Oct 2026)","https://qncnews.com/2026/10/31/gulf-central-banks-hold-rates-steady-after-federal-reserve-pause/"],
+ GB:["Gulf Business: UAE rate rise, what it means (17 Sep 2026)","https://gulfbusiness.com/en/2026/interviews/uae-interest-rates-rise-experts-weigh-in-on-mortgages-loans-and-savings/"],
+ MT:["Money Times: Copom statement, Nov 2026","https://www.moneytimes.com.br/o-que-mudou-no-comunicado-do-copom-selic-novembro-26-lils/"],
+ EF:["El Fondo: Banxico cuts to 6.25%, signals pause","https://www.el-fondo.com/en/news/banxico-cuts-rate-to-625-and-signals-extended-pause"],
+ BA:["BCRA: Objectives and plans 2026","https://www.bcra.gob.ar/archivos/Pdfs/Institucional/objetivos-planes-bcra-2026.pdf"],
+ TA:["Indicadores.ar: TAMAR benchmark rate (26 Nov 2026)","https://indicadores.ar/indicadores-economicos/tasa-politica-monetaria"],
+ CO:["Infobae: BanRep holds at 12.25% (30 Oct 2026)","https://www.infobae.com/colombia/2026/10/30/banco-de-la-republica-mantuvo-la-tasa-de-interes-en-1225-por-decision-mayoritaria/"],
+ CL:["El Mostrador: Banco Central holds at 4.5% (27 Oct 2026)","https://www.elmostrador.cl/mercados/2026/10/27/banco-central-mantiene-tasa-en-45-y-advierte-mas-riesgos-inflacionarios-y-debilidad-economica/"],
+ PE1:["BBVA Research: BCRP raises to 4.50% (Nov 2026)","https://www.bbvaresearch.com/publicaciones/peru-bcrp-eleva-la-tasa-a-450-y-no-descartamos-algun-ajuste-adicional/"],
+ PE2:["La República: BCRP hike ends 14-month pause (12 Nov 2026)","https://larepublica.pe/economia/2026/11/12/bcrp-eleva-su-tasa-de-interes-a-450-y-rompe-14-meses-de-pausa-ante-inflacion-record-en-tres-anos-hnews-271524"],
+ BOE:["Bank of England: Monetary Policy Report, Nov 2026","https://www.bankofengland.co.uk/monetary-policy-report/2026/November-2026"],
+ MW:["MoneyWeek: BoE raises rates (5 Nov 2026)","https://moneyweek.com/economy/news/live/uk-interest-rates-november-bank-of-england"],
+ EG:["Enterprise: CBE hikes 100 bp (1 Nov 2026)","https://enterpriseam.com/egypt/2026/11/01/cbe-hikes-for-the-first-time-since-march-2024-raising-rates-100-bps-and-moving-its-inflation-target-to-4q-2027/"],
+ MA:["La Nouvelle Tribune: Bank Al-Maghrib holds at 2.25% (Sep 2026)","https://lnt.ma/bank-al-maghrib-maintient-son-taux-directeur-a-225-et-prevoit-une-croissance-de-44-en-2026/"],
+ ZA1:["Rio Times: SARB holds at 7.25%, warns of hikes (Nov 2026)","https://www.riotimesonline.com/south-africa-reserve-bank-holds-rate-7-25-hike-risk-2026/"],
+ ZA2:["Admirals: SARB decision, Nov 2026","https://admiralmarkets.com/analytics/traders-blog/sarb-interest-rate-decision-november-2026"],
+ CN:["People's Daily: China's LPRs unchanged (20 Nov 2026)","http://en.people.cn/n3/2026/1120/c90000-20521362.html"],
+ KR:["SBS: Bank of Korea raises to 3.25% (26 Nov 2026)","https://news.sbs.co.kr/english/article.do?news_id=N1008864381"],
+ SG1:["Little Big Red Dot: MAS keeps S$NEER band (Oct 2026)","https://littlebigreddot.com/mas-monetary-policy-unchanged-october-2026/"],
+ SG2:["FXStreet / DBS: MAS pause (14 Oct 2026)","https://www.fxstreet.com/news/singapore-dollar-mas-pause-keeps-policy-band-unchanged-dbs-202610140934"]
+};
+/* b: bias up=tightening, hold, down=easing. p: [previous, now, expected] labels for the path. nx: next decision ISO date. */
+const ECB={bk:"European Central Bank",r:"2.50%",rs:"deposit rate (refi 2.65%)",v:2.5,b:"up",
+  last:"Held 29 Oct (unanimous), after +25 bp on 10 Sep",nx:"2026-12-17",
+  p:[["Aug","2.25%"],["Now","2.50%"],["2027","2.75%+"]],
+  exp:"A December hike needs proof that energy costs are feeding wages and prices; markets lean to a hold (~75%). KPMG expects at least one more hike in 2027.",src:["K","F","I"]};
+const D={
+"United States":{bk:"Federal Reserve",r:"3.75–4.00%",rs:"fed funds target",v:4.0,b:"up",
+  last:"Held 28 Oct (10–2; two wanted a hike), after +25 bp on 16 Sep",nx:"2026-12-09",
+  p:[["Aug","3.50–3.75%"],["Now","3.75–4.00%"],["Dec","4.00–4.25%"]],
+  exp:"Futures price ~93% odds of a 25 bp hike on 9 Dec and more into early 2027 (CME FedWatch). Markets see one hike before summer 2027, perhaps two.",
+  imp:["Mortgage and corporate loan costs stay high; refinancing gets dearer.","A wider rate edge supports the dollar and pressures emerging-market currencies.","Leveraged buyouts get costlier; cash-rich strategic buyers gain the edge."],src:["Y","FB","K","Q"]},
+"Canada":{bk:"Bank of Canada",r:"2.50%",rs:"overnight rate",v:2.5,b:"up",
+  last:"+25 bp on 28 Oct",nx:"2026-12-09",p:[["Sep","2.25%"],["Now","2.50%"],["Dec","2.75%?"]],
+  exp:"Markets put ~61% odds on another hike on 9 Dec. KPMG sees inflation near 3% on average in 2027.",
+  imp:["Mortgage renewals reset higher in 2027.","Rate moves near the Fed's keep the loonie steady against the US dollar.","Tariff exposure plus dearer credit: favour firms with US-dollar revenue."],src:["F","K","I"]},
+"Brazil":{bk:"Banco Central do Brasil",r:"13.75%",rs:"Selic",v:13.75,b:"hold",
+  last:"Held 4 Nov (unanimous), ending a cutting cycle that began in March",nx:"2026-12-09",
+  p:[["Early 2026","15.00%"],["Now","13.75%"],["Dec","13.75%"]],
+  exp:"A hold is likely; the bar for further cuts has risen. Copom raised its 2026 inflation forecast to 5.6%, above the 4.5% ceiling.",
+  imp:["Local credit stays very expensive in real terms.","High carry supports the real, but fiscal worries can quickly reverse it.","Deals lean on equity or US-dollar funding instead of local debt."],src:["MT","K"]},
+"Mexico":{bk:"Banxico",r:"6.25%",rs:"overnight rate",v:6.25,b:"hold",
+  last:"−25 bp on 5 Nov (3–2 vote)",nx:"2026-12-17",p:[["Sep","6.50%"],["Now","6.25%"],["2027","6.00%?"]],
+  exp:"Banxico signalled an extended pause. Another 25 bp cut in 2027 is possible if core inflation falls and the peso stays orderly.",
+  imp:["Borrowing costs ease only slowly from here.","The peso fell ~5.5% between meetings; a narrower gap with the US raises volatility.","Nearshoring projects still pencil out, but hedge peso exposure."],src:["EF","K"]},
+"Argentina":{bk:"Banco Central (BCRA)",r:"No policy rate",rs:"TAMAR market rate 23.94%",v:null,b:"hold",
+  last:"Policy rate scrapped mid-2025; the BCRA targets money supply",nx:null,p:[["2025","29% (old rate)"],["Now","~24% TAMAR"],["2027","Set by market"]],
+  exp:"Rates are set by the market. The BCRA keeps a tight money stance, and the peso trades in bands that widen monthly with inflation.",
+  imp:["Peso loans remain costly; dollar credit is scarce.","A crawling band limits shocks but leaves the peso vulnerable to big outflows.","Opportunities in energy and mining favour dollar-linked contracts."],src:["BA","TA"]},
+"Colombia":{bk:"Banco de la República",r:"12.25%",rs:"intervention rate",v:12.25,b:"up",
+  last:"Held 30 Oct (4–3; three wanted +25 bp)",nx:null,p:[["Jun","12.00%"],["Now","12.25%"],["2027","Easing later"]],
+  exp:"The board stays restrictive and sees inflation (6.3% in Sep) falling during 2027. The close vote leaves a hike on the table.",
+  imp:["Credit stays among the dearest in Latin America.","Fiscal risk and El Niño keep the peso volatile.","Growth slowed in Q3; consumer-facing deals need patience."],src:["CO"]},
+"Chile":{bk:"Banco Central de Chile",r:"4.50%",rs:"monetary policy rate (TPM)",v:4.5,b:"hold",
+  last:"Held 27 Oct (unanimous)",nx:"2026-12-15",p:[["Dec 2025","4.50%"],["Now","4.50%"],["Dec","4.50%"]],
+  exp:"Meeting by meeting, with no committed path. Inflation is 4.1% (core 3.2%); the bank warns weakness could last into 2027.",
+  imp:["Long-term rates have risen, lifting mortgage costs.","A weaker peso and oil ~25% above forecast add price pressure.","Copper and lithium remain the deal magnets."],src:["CL"]},
+"Peru":{bk:"Banco Central de Reserva (BCRP)",r:"4.50%",rs:"reference rate",v:4.5,b:"up",
+  last:"+25 bp on 12 Nov, the first move in 14 months",nx:"2026-12-10",p:[["Oct","4.25%"],["Now","4.50%"],["Dec","4.50–4.75%"]],
+  exp:"BBVA does not expect a series of hikes but does not rule out more. Inflation hit 5.3% in October; El Niño may push it higher early in 2027.",
+  imp:["Banks pass the hike on to sol loan and deposit rates.","Tighter policy supports the sol as inflation rises.","Mining capex continues; local-currency financing costs more."],src:["PE1","PE2"]},
+"UK":{bk:"Bank of England",r:"4.00%",rs:"Bank Rate",v:4.0,b:"up",
+  last:"+25 bp on 5 Nov (8–1; one wanted +50 bp), the first rise since 2023",nx:"2026-12-17",p:[["Oct","3.75%"],["Now","4.00%"],["Feb 2027","4.25%"]],
+  exp:"The BoE sees CPI near 5% by mid-2027. Oxford Economics and Deutsche Bank expect 4.25% by February; KPMG expects cuts from mid-2027.",
+  imp:["New mortgages average ~5.9%; the energy price cap rises to ~£2,150 in Q1 2027.","Higher rates offer sterling some support.","Mid-market deals face dearer debt; take-privates need lower leverage."],src:["BOE","MW","K"]},
+"Germany":Object.assign({},ECB,{imp:["Euro-area borrowing costs edge up just as record infrastructure and defence spending starts.","A firmer euro trims export competitiveness.","Defence, grids and industrial automation still attract capital."]}),
+"France":Object.assign({},ECB,{imp:["Higher ECB rates add to France's budget strain (deficit target 5%).","Wider French bond spreads are the euro risk to watch.","Buyers price political risk ahead of the 2027 election."]}),
+"UAE":{bk:"Central Bank of the UAE",r:"3.90%",rs:"base rate",v:3.9,b:"up",
+  last:"+25 bp on 17 Sep, mirroring the Fed; held 28 Oct",nx:"2026-12-09",p:[["Aug","3.65%"],["Now","3.90%"],["Dec","4.15%?"]],
+  exp:"The dirham's dollar peg means the CBUAE follows the Fed. If the Fed hikes on 9 Dec, a matching move is expected. Saxo sees costs high well into 2027.",
+  imp:["EIBOR-linked mortgages and SME loans get costlier, especially on resets.","Peg keeps the dirham stable against the dollar.","Strong liquidity and sovereign funds keep deal flow resilient."],src:["Q","GB"]},
+"Saudi Arabia":{bk:"Saudi Central Bank (SAMA)",r:"4.50%",rs:"repo (reverse repo 4.00%)",v:4.5,b:"up",
+  last:"+25 bp on 16 Sep; held after the Fed's October pause",nx:"2026-12-09",p:[["Aug","4.25%"],["Now","4.50%"],["Dec","4.75%?"]],
+  exp:"The riyal's dollar peg means SAMA tracks the Fed. It moves on Fed decision days.",
+  imp:["Dearer financing for Vision 2030 giga-projects.","The peg holds the riyal steady.","Higher oil revenue offsets tighter credit for state-linked deals."],src:["Q","F"]},
+"Qatar":{bk:"Qatar Central Bank",r:"4.35%",rs:"repo (deposit 4.10%, lending 4.60%)",v:4.35,b:"up",
+  last:"Raised 25 bp in September after the Fed; held 28 Oct",nx:"2026-12-09",p:[["Aug","4.10%"],["Now","4.35%"],["Dec","4.60%?"]],
+  exp:"The QCB moves with the Fed under the riyal peg. A Fed hike on 9 Dec would likely be matched.",
+  imp:["Higher loan rates for real estate and contractors.","Peg keeps the riyal stable.","LNG expansion revenues cushion tighter credit."],src:["Q"]},
+"Egypt":{bk:"Central Bank of Egypt",r:"20.00%",rs:"overnight deposit (lending 21.00%)",v:20.0,b:"up",
+  last:"+100 bp on 29 Oct, the first hike since March 2024",nx:"2026-12-17",p:[["Sep","19.00%"],["Now","20.00%"],["1H 2027","Easing?"]],
+  exp:"The CBE calls for a more restrictive stance; inflation is 13.9% and the 7% target slips to 4Q 2027. Deutsche Bank sees cuts resuming in 1H 2027.",
+  imp:["Treasury bill yields and loan rates rise further.","Tight policy, part of the IMF programme, supports the pound.","High local rates attract carry investors; equity deals wait for cuts."],src:["EG"]},
+"Morocco":{bk:"Bank Al-Maghrib",r:"2.25%",rs:"key rate",v:2.25,b:"hold",
+  last:"Held 22 Sep",nx:null,p:[["2025","2.25%"],["Now","2.25%"],["Dec","2.25%"]],
+  exp:"Inflation is forecast at just 0.7% in 2026 and growth at 4.4%. Bank Al-Maghrib meets quarterly; the next review is in December.",
+  imp:["The cheapest credit in our Africa coverage.","The dirham's basket peg limits swings.","Low rates support infrastructure and World Cup 2030 projects."],src:["MA"]},
+"South Africa":{bk:"South African Reserve Bank",r:"7.25%",rs:"repo rate (prime 10.75%)",v:7.25,b:"up",
+  last:"Held 19 Nov (4–3; three wanted +25 bp)",nx:"2027-01-28",p:[["Aug","7.00%"],["Now","7.25%"],["Jan 2027","7.25–7.50%"]],
+  exp:"The SARB will 'not hesitate' to hike; CPI rose to 5.2% in October. Its model still shows lower rates in 2027, but oil at $130 would mean about two hikes.",
+  imp:["Prime at 10.75% keeps households and small firms stretched.","The rand is sensitive to oil and Fed moves.","Mining and energy deals hinge on metals prices more than rates."],src:["ZA1","ZA2"]},
+"China":{bk:"People's Bank of China",r:"3.00%",rs:"1-year LPR (5-year 3.50%)",v:3.0,b:"hold",
+  last:"Unchanged on 20 Nov, the 18th month in a row",nx:"2026-12-21",p:[["2025","3.00%"],["Now","3.00%"],["2027","3.00% or lower"]],
+  exp:"Policy stays accommodative, but KPMG sees large cuts as unlikely. The PBoC leans on liquidity tools rather than headline cuts.",
+  imp:["Credit is cheap but demand is weak, especially in property.","A wide gap with US rates keeps the yuan under pressure.","Outbound deals and EV/battery expansion abroad continue."],src:["CN","K","F"]},
+"Japan":{bk:"Bank of Japan",r:"1.25%",rs:"short-term policy rate",v:1.25,b:"up",
+  last:"Held 30 Oct (8–1; one wanted 1.50%), after +25 bp on 18 Sep",nx:"2026-12-18",p:[["Aug","1.00%"],["Now","1.25%"],["2027","1.50%"]],
+  exp:"Markets expect at least one more hike (KPMG), though odds favour a hold on 18 Dec (~75%). Governor Ueda flags upside price risks.",
+  imp:["Japan's era of free money is ending: mortgage rates rise.","Each hike can support a weak yen (near ¥160).","Rising rates speed up governance-driven M&A and take-privates."],src:["K","F","I"]},
+"India":{bk:"Reserve Bank of India",r:"5.50%",rs:"repo rate",v:5.5,b:"up",
+  last:"+25 bp on 7 Oct (unanimous)",nx:"2026-12-04",p:[["Sep","5.25%"],["Now","5.50%"],["Dec","5.50–5.75%"]],
+  exp:"Cuts are off the table near term, and another hike is possible on 4 Dec as oil lifts import costs.",
+  imp:["Home and auto loan rates edge up.","Higher rates help defend the rupee against a strong dollar.","India still draws capital: one of the fastest-growing big markets."],src:["F","K"]},
+"South Korea":{bk:"Bank of Korea",r:"3.25%",rs:"base rate",v:3.25,b:"up",
+  last:"+25 bp on 26 Nov (5–2), the highest since Nov 2024",nx:null,p:[["Oct","3.00%"],["Now","3.25%"],["2027","Higher?"]],
+  exp:"The BoK expects chip-led growth to continue into 2027 and inflation to stay high 'for a considerable period'. The next decision is in January.",
+  imp:["Household debt servicing gets harder.","Higher rates support the won.","Semiconductor supply-chain deals stay hot."],src:["KR"]},
+"Singapore":{bk:"Monetary Authority of Singapore",r:"S$NEER band",rs:"no policy rate; MAS steers the exchange rate",v:null,b:"hold",
+  last:"Band unchanged on 14 Oct (slope raised in Apr and Jul)",nx:null,p:[["Jul","Slope up"],["Now","Unchanged"],["Jan 2027","Review"]],
+  exp:"Core inflation is seen at 1.5–2.5% in 2027, with pressures easing from mid-2027. MAS stands ready to respond to price risks.",
+  imp:["Loan rates follow SORA, which tracks US rates.","A gently rising S$ policy band keeps imported inflation in check.","Singapore stays Asia's hub for holding companies and funds."],src:["SG1","SG2"]},
+"Australia":{bk:"Reserve Bank of Australia",r:"4.85%",rs:"cash rate",v:4.85,b:"up",
+  last:"+25 bp on 3 Nov (6–3)",nx:"2026-12-08",p:[["Oct","4.60%"],["Now","4.85%"],["Dec","5.10%?"]],
+  exp:"Markets put ~66% odds on another hike on 8 Dec. KPMG sees inflation above 3% for much of 2027, with a cut as the first move later in 2027.",
+  imp:["Variable-rate mortgages get pricier fast.","Higher rates support the Aussie dollar.","Miners and LNG keep attracting capital; property deals slow."],src:["F","K","I"]},
+"New Zealand":{bk:"Reserve Bank of New Zealand",r:"2.75%",rs:"official cash rate",v:2.75,b:"up",
+  last:"Held 28 Oct (4–3; three wanted 3.00%), after +25 bp on 2 Sep",nx:"2026-12-09",p:[["Aug","2.50%"],["Now","2.75%"],["2027","3.00%?"]],
+  exp:"The RBNZ says tighter policy will likely be needed; markets still favour a hold on 9 Dec (~82%).",
+  imp:["Mortgage rates fixed for short terms will reset higher.","The kiwi is sensitive to Fed and dairy prices.","Remote and fuel-exposed: energy-security deals in focus."],src:["F","I"]}
+};
+const COL={up:"#E07A5F",hold:"#E3C46A",down:"#3FAE7A"};
+const BL={up:"Tightening bias",hold:"On hold",down:"Easing bias"};
+const AR={up:"▲",hold:"■",down:"▼"};
+const fmtD=iso=>new Date(iso+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+const days=iso=>{const t=new Date(iso+"T12:00:00Z")-Date.now();return Math.ceil(t/864e5)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function next(x){if(!x.nx)return null;const d=days(x.nx);return d<0?null:{d,l:fmtD(x.nx)}}
+window.MGCB={D,
+ fill:n=>{const x=D[n];return x?COL[x.b]:null},
+ lab:n=>{const x=D[n];return x?`${n} ${x.v!=null?x.v.toFixed(2)+"%":(n==="Argentina"?"no rate":"FX band")} ${AR[x.b]}`:n},
+ leg:()=>{const CAL={"United States":"Fed","Canada":"BoC","Brazil":"Copom","Mexico":"Banxico","Chile":"BCCh","Peru":"BCRP","UK":"BoE","Germany":"ECB","UAE":"Gulf banks","Egypt":"CBE","South Africa":"SARB","China":"China LPR","Japan":"BoJ","India":"RBI","Australia":"RBA","New Zealand":"RBNZ"};
+   const cal=Object.entries(D).filter(([k,x])=>CAL[k]&&x.nx&&days(x.nx)>=0).sort((a,b)=>a[1].nx.localeCompare(b[1].nx)).slice(0,8)
+     .map(([k,x])=>`<span class="cb-cal"><b>${fmtD(x.nx)}</b> ${CAL[k]}</span>`).join("");
+   const anyDown=Object.values(D).some(x=>x.b==="down");
+   return `<span><i style="background:${COL.up}"></i>Tightening bias</span><span><i style="background:${COL.hold}"></i>On hold</span><span><i style="background:${COL.down}"></i>Easing bias${anyDown?"":" (none of our markets today)"}</span><span class="cb-leg-cal">Next decisions: ${cal}</span>`},
+ panel:n=>{const x=D[n];if(!x)return "";const nx=next(x);
+   return `<div class="gp-panel cb-p" data-p="cb" hidden>
+   <div class="cb-top"><span class="cb-bk">${esc(x.bk)}</span><span class="cb-bias ${x.b}">${AR[x.b]} ${BL[x.b]}</span></div>
+   <div class="cb-rate"><b>${esc(x.r)}</b><span>${esc(x.rs)}</span></div>
+   <p class="cb-last">${esc(x.last)}</p>
+   <ol class="cb-path ${x.b}" aria-label="Rate path: before, now, expected">${x.p.map((s,i)=>`<li class="${["was","now","exp"][i]}"><small>${esc(s[0])}</small><b>${esc(s[1])}</b></li>`).join("")}</ol>
+   ${nx?`<div class="cb-next"><span>Next decision</span><b>${nx.l}</b><em>${nx.d===0?"today":nx.d===1?"tomorrow":"in "+nx.d+" days"}</em></div>`:""}
+   <div class="cb-sec"><h5>What's expected</h5><p>${esc(x.exp)}</p></div>
+   <div class="cb-sec"><h5>What it means</h5><dl class="cb-imp"><div><dt>🏠</dt><dd><b>Borrowers</b> ${esc(x.imp[0])}</dd></div><div><dt>💱</dt><dd><b>Currency</b> ${esc(x.imp[1])}</dd></div><div><dt>🤝</dt><dd><b>Deals</b> ${esc(x.imp[2])}</dd></div></dl></div>
+   <details class="cb-src"><summary>Sources (${x.src.length})</summary><ol>${x.src.map(k=>`<li><a href="${S[k][1]}" target="_blank" rel="noopener">${esc(S[k][0])}</a></li>`).join("")}</ol></details>
+   <p class="gp-src">Data as of 29 Nov 2026. Expectations are from the sources; “What it means” is Meridian Global's view.</p></div>`}
+};
+})();
+
+</script>
+<script>
 (function(){
   const el=document.getElementById("mkt-data");if(!el||typeof REG==="undefined")return;
   let D;try{D=JSON.parse(el.textContent)}catch(e){return}
@@ -4335,18 +4495,21 @@ const upd=()=>{const on=s.value==="Other";w.hidden=!on;i.required=on;if(on)i.foc
     pol:'<span><i style="background:#E07A5F"></i>Last move: hike</span><span><i style="background:#3FAE7A"></i>Cut</span><span><i style="background:#C9D3D1"></i>Hold</span>',
     fx:'<span><i style="background:#2FA36B"></i>Currency up vs USD</span><span><i style="background:#C9D3D1"></i>Flat</span><span><i style="background:#D2543F"></i>Down vs USD</span>'
   };
+  LEG.cb=window.MGCB?MGCB.leg():"";
   function setMode(m){mode=m;document.querySelectorAll(".gm-b").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
-    document.getElementById("gm-leg").innerHTML=LEG[m]+(m!=="out"?` <span>· ${D.asofLabel}</span>`:"");
+    document.getElementById("gm-leg").innerHTML=LEG[m]+(m!=="out"&&m!=="cb"?` <span>· ${D.asofLabel}</span>`:"");
     if(m==="out"){window.evGlobeFill=window.evOutFill||null;window.evGlobeLab=null}
     else{
       window.evGlobeFill=id=>{const n=ID2[id];if(!n)return null;
         if(m==="eq"){const x=idx(n);return x?EQ(x.ch):null}
         if(m==="yld"){const x=yld(n);return x?YC(x.v):null}
         if(m==="pol"){const x=rate(n);return x?PC(x):null}
+        if(m==="cb"){return window.MGCB?MGCB.fill(n):null}
         if(m==="fx"){const x=fx(n);return x&&x.ccy!=="USD (DXY)"?EQ(x.loc*2):null}};
       window.evGlobeLab=n=>{
         if(m==="eq"){const x=idx(n);return x?`${n} ${fmt(x.ch)}`:n}
         if(m==="yld"){const x=yld(n);return x?`${n} ${x.v.toFixed(2)}%`:n}
+        if(m==="cb"){return window.MGCB?MGCB.lab(n):n}
         if(m==="pol"){const x=rate(n);return x?`${n} ${x.v.toFixed(2)}% ${move(x)[0]==="Hold"?"■":move(x)[0]==="Hike"?"▲":"▼"}`:n}
         if(m==="fx"){const x=fx(n);return x&&x.ccy!=="USD (DXY)"?`${x.ccy} ${fmt(x.loc)}`:n}
         return n}}
@@ -13519,9 +13682,74 @@ footer .ft-credits .ft-credit{display:inline}</style>
 .hero-facts span{color:#B9CCC9!important;font-size:.8rem!important}
 @media (max-width:420px){.hero-facts{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.dcg,.dcg:hover{transform:none!important;transition:none}.dcg::before{animation:none}.hero-facts>div{transition:none!important}.hero-facts>div:hover{transform:none!important}}
+/* ===== MG Central Banks (pilot) ===== */
+.gm-b[data-m="cb"]{position:relative}
+.gm-b[data-m="cb"]::after{content:"NEW";position:absolute;top:-8px;right:-6px;font:700 .5rem var(--f-mono);letter-spacing:.06em;color:#0B2E30;background:linear-gradient(180deg,#F5DB86,#D9AE36);padding:2px 5px;border-radius:999px;box-shadow:0 2px 0 #9C7614}
+.cb-tab{color:var(--accent)!important}
+.globe-pop.cb-on{width:min(340px,calc(100% - 16px))!important}
+.cb-p{gap:10px!important;max-height:min(440px,62vh);overflow:auto;padding-right:2px;scrollbar-width:thin}
+.cb-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cb-bk{font:600 .74rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.cb-bias{font:700 .66rem var(--f-mono);letter-spacing:.04em;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.cb-bias.up{background:#FBE3DC;color:#A8432C}.cb-bias.hold{background:#FBF3D6;color:#8A6A10}.cb-bias.down{background:#DDF2E6;color:#1F6B4A}
+.cb-rate{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:linear-gradient(165deg,#0E5C5E,#0A4446);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 4px 0 #062E30,0 10px 18px rgba(14,77,79,.22)}
+.cb-rate b{font:500 2rem/1 var(--f-display);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.cb-rate span{font-size:.74rem;color:#CFE3E0}
+.cb-last{font-size:.8rem;color:var(--muted);margin:0}
+.cb-path{list-style:none;margin:0;padding:10px 8px 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:relative;border-radius:10px;background:#F3F8F7}
+.cb-path::before{content:"";position:absolute;left:16%;right:16%;top:22px;height:3px;border-radius:3px;background:linear-gradient(90deg,#B9C7C5,var(--cbc,#E3C46A))}
+.cb-path.up{--cbc:#E07A5F}.cb-path.hold{--cbc:#D9AE36}.cb-path.down{--cbc:#3FAE7A}
+.cb-path li{position:relative;display:grid;justify-items:center;gap:2px;text-align:center;padding-top:26px}
+.cb-path li::before{content:"";position:absolute;top:6px;width:12px;height:12px;border-radius:50%;background:#B9C7C5;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.cb-path li.now::before{background:#0E5C5E;width:16px;height:16px;top:4px}
+.cb-path li.exp::before{background:var(--cbc);animation:cbPulse 2s infinite}
+@keyframes cbPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--cbc) 60%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.cb-path li.exp::before{animation:none}}
+.cb-path small{font:500 .6rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cb-path b{font:700 .78rem var(--f-body);font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.2}
+.cb-path li.exp b{color:color-mix(in srgb,var(--cbc) 75%,#000)}
+.cb-next{display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-radius:10px;border:1px dashed #D3DDDB;font-size:.8rem}
+.cb-next span{color:var(--muted)}.cb-next b{font-family:var(--f-mono)}.cb-next em{margin-left:auto;font-style:normal;font:700 .7rem var(--f-mono);color:#fff;background:var(--accent);padding:2px 8px;border-radius:999px}
+.cb-sec h5{margin:0 0 4px;font:600 .62rem var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.cb-sec p{font-size:.83rem;margin:0;line-height:1.45}
+.cb-imp{margin:0;display:grid;gap:6px}
+.cb-imp div{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:start;font-size:.8rem;line-height:1.4}
+.cb-imp dt{font-size:.95rem}.cb-imp dd{margin:0}.cb-imp b{display:block;font-size:.66rem;font-family:var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.cb-src{font-size:.74rem;color:var(--muted)}.cb-src summary{cursor:pointer;font-weight:600;color:var(--accent)}.cb-src ol{margin:4px 0 0;padding-left:18px;display:grid;gap:3px}.cb-src a{color:inherit}
+.cb-leg-cal{display:inline-flex!important;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.cb-cal{font:600 .68rem var(--f-mono);padding:2px 8px;border-radius:999px;background:#EEF4F3;border:1px solid #D3DDDB;color:var(--ink)}
+.cb-cal b{color:var(--accent)}
 </style>
 
 
+
+<script>
+/* ===== MG Central Banks: pop-up tab (pilot) ===== */
+(function(){
+  if(typeof showPop!=="function"||!window.MGCB)return;
+  const prev=showPop;
+  showPop=function(e,name,regs,k,cname){
+    prev.apply(this,arguments);
+    const n=name||cname;if(!n||!MGCB.D[n])return;
+    const pop=document.querySelector(".globe-pop");if(!pop||pop.hidden)return;
+    let tabs=pop.querySelector(".gp-tabs");
+    if(!tabs){tabs=document.createElement("div");tabs.className="gp-tabs";tabs.setAttribute("role","tablist");pop.querySelector("h4").after(tabs);
+      const rest=[...pop.children].filter(c=>c!==tabs&&!c.matches(".gp-x,.gp-tag,h4,.gp-cta"));
+      if(rest.length){const pf=document.createElement("div");pf.className="gp-panel";pf.dataset.p="f";rest.forEach(c=>pf.appendChild(c));tabs.after(pf);
+        tabs.innerHTML='<button type="button" role="tab" class="gp-tab" data-t="f" aria-selected="true">Key Facts</button>'}}
+    tabs.insertAdjacentHTML("beforeend",'<button type="button" role="tab" class="gp-tab cb-tab" data-t="cb" aria-selected="false">Central Bank</button>');
+    const panels=[...pop.querySelectorAll(".gp-panel")];
+    const html=MGCB.panel(n);
+    if(panels.length)panels[panels.length-1].insertAdjacentHTML("afterend",html);else tabs.insertAdjacentHTML("afterend",html);
+    const fit=()=>{const wr=pop.parentElement.getBoundingClientRect(),top=parseFloat(pop.style.top)||8,left=parseFloat(pop.style.left)||8;if(top+pop.offsetHeight>wr.height-8)pop.style.top=Math.max(8,wr.height-pop.offsetHeight-8)+"px";if(left+pop.offsetWidth>wr.width-8)pop.style.left=Math.max(8,wr.width-pop.offsetWidth-8)+"px"};
+    const sel=t=>{pop.querySelectorAll(".gp-tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));pop.querySelectorAll(".gp-panel").forEach(p=>p.hidden=p.dataset.p!==t);pop.classList.toggle("cb-on",t==="cb");fit()};
+    pop.querySelectorAll(".gp-tab").forEach(b=>b.onclick=()=>sel(b.dataset.t));
+    const cbMode=document.querySelector('.gm-b[data-m="cb"]');
+    sel(cbMode&&cbMode.getAttribute("aria-pressed")==="true"?"cb":(pop.querySelector('.gp-tab[aria-selected="true"]')||{}).dataset?.t||"f");
+  };
+})();
+
+</script>
 
 
 </body></html>
